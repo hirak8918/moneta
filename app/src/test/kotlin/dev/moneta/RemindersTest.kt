@@ -25,4 +25,11 @@ class RemindersTest {
         val after = ZonedDateTime.parse("2027-03-14T20:00-04:00[America/New_York]")
         assertEquals(after, nextReminder(plan, before, at))
     }
+
+    @Test fun changingTimeAfterDeliveryDoesNotSendAgainToday() {
+        val sent = now.toLocalDate().toEpochDay()
+        assertEquals(now.plusDays(1).withHour(20), nextReminder(plan, now, at, sent))
+        assertEquals(now.plusDays(2).withHour(20), nextReminder(plan.toggle(1), now, at, sent))
+        assertEquals(now.withHour(20), nextReminder(plan, now, at, sent - 1))
+    }
 }

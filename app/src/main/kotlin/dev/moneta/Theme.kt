@@ -1,4 +1,4 @@
-// Hallmark · Stat-Led · calm daily ledger · forest and lime from the Moneta mark
+// Moneta · monthly activity · Space Grotesk and the original forest/lime palette
 package dev.moneta
 
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -8,6 +8,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
@@ -42,16 +44,35 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF99ADA0), outlineVariant = Color(0xFF34473B)
 )
 
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private val SpaceGrotesk = FontFamily(
+    listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { weight ->
+        Font(R.font.space_medium, weight = weight,
+            variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+    }
+)
+
 private val Type = Typography().run {
     copy(
         displayLarge = displayLarge.copy(
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-            fontSize = 68.sp, lineHeight = 80.sp, letterSpacing = (-2).sp,
+            fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold,
+            fontSize = 48.sp, lineHeight = 54.sp, letterSpacing = (-2).sp,
             fontFeatureSettings = "tnum"
         ),
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold, letterSpacing = (-1).sp),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+        displayMedium = displayMedium.copy(fontFamily = SpaceGrotesk),
+        displaySmall = displaySmall.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold),
+        headlineLarge = headlineLarge.copy(fontFamily = SpaceGrotesk),
+        headlineMedium = headlineMedium.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp),
+        headlineSmall = headlineSmall.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold),
+        titleLarge = titleLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold),
+        titleMedium = titleMedium.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.SemiBold),
+        titleSmall = titleSmall.copy(fontFamily = SpaceGrotesk),
+        bodyLarge = bodyLarge.copy(fontFamily = SpaceGrotesk),
+        bodyMedium = bodyMedium.copy(fontFamily = SpaceGrotesk),
+        bodySmall = bodySmall.copy(fontFamily = SpaceGrotesk),
+        labelLarge = labelLarge.copy(fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold),
+        labelMedium = labelMedium.copy(fontFamily = SpaceGrotesk),
+        labelSmall = labelSmall.copy(fontFamily = SpaceGrotesk)
     )
 }
 

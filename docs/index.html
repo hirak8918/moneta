@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moneta · The 365-day rupee savings challenge</title>
+  <meta name="description" content="Track ₹1 to ₹365 offline on Android. Moneta spreads larger deposits across the year so you can save ₹66,795 with a lighter December.">
+  <link rel="icon" type="image/png" href="moneta.png">
+  <link rel="preload" href="space_medium.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="plan.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead wrap">
+    <a class="brand" href="./">
+      <img src="moneta.png" alt="" width="48" height="48">
+      Moneta
+    </a>
+    <nav aria-label="Main">
+      <a href="#compare">How it works</a>
+      <a href="https://github.com/hirak8918/moneta">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </header>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="headline">
+      <div class="hero-copy">
+        <h1 id="headline">Save <em>₹66,795</em> in 365 days.</h1>
+        <p>Moneta pairs small and large deposits to keep December light. Track each day offline and set a reminder for days you haven’t checked off.</p>
+        <div class="actions">
+          <a class="download" href="https://github.com/hirak8918/moneta/releases/download/v1.1/Moneta-1.1.apk">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+            </svg>
+            Download APK
+          </a>
+          <small>Android 8.0+</small>
+        </div>
+      </div>
+      <figure class="preview">
+        <img src="today.png" alt="Moneta showing the daily amount, progress toward ₹66,795 and a calendar of saved days." width="1080" height="2400" fetchpriority="high">
+      </figure>
+    </section>
+    <section class="comparison" id="compare" aria-labelledby="compare-title">
+      <div class="wrap">
+        <div class="intro">
+          <h2 id="compare-title">A lighter December.</h2>
+          <p>The classic challenge adds ₹1 each day. Moneta pairs ₹1 with ₹365, then ₹53 with ₹313. Each pair totals ₹366, with ₹183 for the final day. Compare the monthly totals for 2027.</p>
+        </div>
+        <div class="chart-summary" aria-live="polite" aria-atomic="true">
+          <h3 id="month-name">December</h3>
+          <p class="classic"><span>Classic</span> <strong id="classic-amount">₹10,850</strong></p>
+          <p class="balanced"><span>Moneta</span> <strong id="moneta-amount">₹5,673</strong></p>
+        </div>
+        <div class="chart-bars" id="chart-bars" role="group" aria-label="Choose a month in 2027" hidden></div>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <small>© 2027 Hirak Barman</small>
+    <nav aria-label="Project">
+      <a href="https://github.com/hirak8918/moneta/blob/main/LICENSE">MIT license</a>
+      <a href="https://github.com/hirak8918/moneta/issues">Report an issue</a>
+    </nav>
+  </footer>
+</body>
+</html>

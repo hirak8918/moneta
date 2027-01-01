@@ -1,11 +1,15 @@
 # Moneta
 
+[Explore the monthly plan](https://hirak8918.github.io/moneta/) · [Download Moneta 1.1 for Android](https://github.com/hirak8918/moneta/releases/download/v1.1/Moneta-1.1.apk)
+
 Moneta is an offline Android tracker for the 365-day rupee savings challenge. Set aside one amount each day, check it off and see how much of the **₹66,795** goal you’ve saved. You keep the money wherever you choose. Moneta stores the checkmarks on your device.
 
 <p>
   <img src="docs/today.png" width="280" alt="Today’s savings amount and progress toward the annual goal">
-  <img src="docs/plan.png" width="280" alt="Monthly plan showing dates and scheduled savings">
+  <img src="docs/plan.png" width="280" alt="Viewing a day’s amount in the activity calendar">
 </p>
+
+The screenshots show an example challenge with sample deposits.
 
 ## How the challenge works
 
@@ -18,9 +22,10 @@ In 2027, December comes to **₹5,673**, with daily amounts between ₹168 and �
 ## Using Moneta
 
 1. Set aside today’s amount and mark it saved.
-2. Browse the monthly plan to see upcoming amounts, record past savings or undo a checkmark.
-3. To get a reminder when today’s amount is still unchecked, open Settings, enable reminders and choose a time. Allow notifications if Android asks. Android’s battery controls can delay delivery.
-4. When the year changes, review the old ledger before starting the new challenge. Confirming the new year replaces the old checkmarks.
+2. Tap any day in the monthly grid to preview its amount, record a past deposit or undo a checkmark. Deeper greens show larger saved amounts.
+3. In Settings, turn on **Daily reminder** and choose a time. Allow notifications when prompted. Moneta skips days you’ve checked off.
+4. Use **Sound & vibration** to adjust alerts. On supported phones, **Allow precise timing** opens Android’s alarm settings. Without access, Android may delay the reminder.
+5. When the year changes, review the old ledger before starting the new challenge. Confirming the new year replaces the old checkmarks.
 
 Progress stays on this device. Clearing app data or uninstalling Moneta removes the local record. If you force-stop Moneta in Android settings, reopen it to resume reminders.
 
@@ -45,4 +50,4 @@ For a bug report, include the Android version and steps to reproduce it. Use sam
 
 ## License
 
-Moneta’s source code is available under the [MIT License](LICENSE). Third-party artwork belongs to its respective owners.
+Moneta’s source code is available under the [MIT License](LICENSE). Space Grotesk is distributed under the [SIL Open Font License](docs/SpaceGrotesk-OFL.txt). Third-party artwork belongs to its respective owners.

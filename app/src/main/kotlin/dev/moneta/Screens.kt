@@ -3,10 +3,7 @@ package dev.moneta
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -18,7 +15,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -29,9 +25,9 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val DateLabel = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
+private val DateLabel = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 private val MonthLabel = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
-private fun money(value: Int) = String.format(Locale.ENGLISH, "₹%,d", value)
+internal fun money(value: Int) = String.format(Locale.ENGLISH, "₹%,d", value)
 
 @Composable
 fun Screens(
@@ -44,34 +40,38 @@ fun Screens(
     onNewYear: () -> Unit
 ) {
     BackHandler(settings) { onSettings(false) }
-    val current = plan.index(today)
     val last = plan.date(Plan.DAYS - 1)
     var month by rememberSaveable(plan.start, YearMonth.from(today)) {
         mutableStateOf(YearMonth.from(today.coerceIn(plan.start, last)))
     }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-            Column(
-                Modifier.widthIn(max = 1080.dp).fillMaxSize().padding(horizontal = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+    Surface(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.safeDrawingPadding().fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            val wide = maxWidth >= 768.dp && LocalDensity.current.fontScale <= 1.5f && !settings
+            Column(Modifier.widthIn(max = if (wide) 1060.dp else 560.dp).fillMaxSize()
+                .padding(horizontal = if (maxWidth < 380.dp) 12.dp else 20.dp)) {
                 Header(settings, onSettings)
-                if (settings) {
-                    Settings()
-                } else {
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val wide = maxWidth >= 700.dp && LocalDensity.current.fontScale <= 1.5f
-                        Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                            if (wide) {
-                                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                                    Summary(plan, current, busy, onToggle, onNewYear)
-                                }
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                    if (settings) {
+                        Settings()
+                    } else {
+                        val summary = @Composable {
+                            Summary(plan, today, busy, onToggle, onNewYear)
+                        }
+                        val activity = @Composable {
+                            Column {
+                                MonthHeader(plan, month) { month = it }
+                                ActivityGrid(plan, month, today, busy, onToggle)
                             }
-                            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
-                                if (!wide) item { Summary(plan, current, busy, onToggle, onNewYear) }
-                                item { MonthHeader(plan, month) { month = it } }
-                                ledger(plan, month, current, busy, onToggle)
+                        }
+                        if (wide) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                                Box(Modifier.weight(1f)) { summary() }
+                                Box(Modifier.weight(1f)) { activity() }
                             }
+                        } else {
+                            summary()
+                            Spacer(Modifier.height(16.dp))
+                            activity()
                         }
                     }
                 }
@@ -82,18 +82,17 @@ fun Screens(
 
 @Composable
 private fun Header(settings: Boolean, onSettings: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 76.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically) {
         if (settings) {
             IconButton(onClick = { onSettings(false) }) {
                 Icon(painterResource(R.drawable.ic_next), "Back", Modifier.rotate(180f))
             }
         } else {
-            Image(painterResource(R.drawable.moneta), null,
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)))
-            Spacer(Modifier.width(12.dp))
+            Image(painterResource(R.drawable.moneta), null, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
+            Spacer(Modifier.width(10.dp))
         }
-        Text(if (settings) "Settings" else "Moneta",
-            Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.headlineMedium)
+        Text(if (settings) "Settings" else "Moneta", Modifier.weight(1f).semantics { heading() },
+            style = MaterialTheme.typography.headlineMedium)
         if (!settings) {
             IconButton(onClick = { onSettings(true) }) {
                 Icon(painterResource(R.drawable.ic_settings), "Settings")
@@ -104,136 +103,113 @@ private fun Header(settings: Boolean, onSettings: (Boolean) -> Unit) {
 
 @Composable
 private fun Summary(
-    plan: Plan, current: Int, busy: Boolean, onToggle: (Int) -> Unit, onNewYear: () -> Unit
+    plan: Plan, today: LocalDate, busy: Boolean, onToggle: (Int) -> Unit, onNewYear: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
+    val current = plan.index(today)
+    val accent = colors.secondaryContainer
     Surface(color = colors.primaryContainer, shape = RoundedCornerShape(24.dp)) {
-        Column(Modifier.fillMaxWidth().padding(24.dp)) {
-            if (current in 0 until Plan.DAYS) {
-                val recorded = current in plan.saved
-                Text("${plan.date(current).format(DateLabel)}   ·   Day ${current + 1} of ${Plan.DAYS}",
-                    style = type.bodyMedium)
-                Spacer(Modifier.height(20.dp))
-                Text(if (recorded) "Saved today" else "Today’s amount", style = type.titleMedium)
-                Text(money(plan.amount(current)), style = type.displayLarge,
-                    fontSize = if (LocalDensity.current.fontScale > 1.3f) 44.sp else 68.sp)
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = { onToggle(current) }, enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (recorded) colors.onPrimaryContainer else colors.secondaryContainer,
-                        contentColor = colors.onSecondaryContainer
-                    )
-                ) {
-                    Text(if (recorded) "Undo today’s entry" else "Mark as saved", style = type.titleMedium)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(20.dp)) {
+            val scaled = maxWidth / LocalDensity.current.fontScale
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (plan.saved.size == Plan.DAYS) "Challenge complete" else "Total saved",
+                            style = type.titleSmall)
+                        Text(money(plan.total), style = type.displayLarge,
+                            fontSize = if (scaled < 320.dp) 36.sp else 46.sp, color = accent)
+                        Text("Goal ${money(Plan.GOAL)}", style = type.bodyMedium)
+                    }
+                    if (scaled >= 270.dp) {
+                        Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(progress = { plan.saved.size.toFloat() / Plan.DAYS },
+                                modifier = Modifier.fillMaxSize(), strokeWidth = 7.dp,
+                                color = accent, trackColor = colors.onPrimaryContainer.copy(alpha = .2f))
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(plan.saved.size.toString(), style = type.headlineSmall)
+                                Text("of 365 days", style = type.labelSmall)
+                            }
+                        }
+                    }
                 }
-            } else if (current >= Plan.DAYS) {
-                Text("Your ${plan.start.year} challenge has ended", style = type.titleLarge)
-                if (plan.date(current).year > plan.start.year) {
-                Spacer(Modifier.height(16.dp))
-                if (plan.date(current).year > plan.start.year) {
+                if (scaled < 270.dp) {
+                    Text("${plan.saved.size} of 365 days", style = type.bodyMedium)
+                    LinearProgressIndicator(progress = { plan.saved.size.toFloat() / Plan.DAYS },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        color = accent, trackColor = colors.onPrimaryContainer.copy(alpha = .2f))
+                }
+                HorizontalDivider(Modifier.padding(vertical = 16.dp), color = colors.onPrimaryContainer.copy(alpha = .2f))
+                if (current in 0 until Plan.DAYS) {
+                    val saved = current in plan.saved
+                    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.padding(end = 8.dp)) {
+                            Text(if (saved) "Saved today" else "Today · ${today.format(DateLabel)}", style = type.bodyMedium)
+                            Text(money(plan.amount(current)), style = type.headlineMedium)
+                        }
+                        Button(onClick = { onToggle(current) }, enabled = !busy,
+                            modifier = Modifier.heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (saved) colors.onPrimaryContainer else accent,
+                                contentColor = colors.onSecondaryContainer
+                            )) {
+                            Icon(painterResource(if (saved) R.drawable.ic_undo else R.drawable.ic_done),
+                                null, Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (saved) "Undo" else "Mark as saved")
+                        }
+                    }
+                } else if (today < plan.start) {
+                    Text("Starts ${plan.start.format(DateLabel)}")
+                } else if (today.year > plan.start.year) {
                     Button(onClick = onNewYear, enabled = !busy,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = colors.secondaryContainer, contentColor = colors.onSecondaryContainer
-                        )) { Text("Start this year’s challenge") }
+                        colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = colors.onSecondaryContainer)
+                    ) { Text("Start this year’s challenge") }
                 } else {
-                    Text("The next challenge starts on 1 January.")
+                    Text("Next challenge starts 1 January")
                 }
-                }
-            } else {
-                Text("Your challenge starts on ${plan.start.format(DateLabel)}", style = type.titleLarge)
             }
         }
     }
-    Spacer(Modifier.height(24.dp))
-    Text(if (plan.saved.size == Plan.DAYS) "Challenge complete" else "Yearly progress",
-        style = type.titleMedium, modifier = Modifier.semantics { heading() })
-    Spacer(Modifier.height(4.dp))
-    Text("${money(plan.total)} of ${money(Plan.GOAL)}", style = type.titleLarge)
-    Spacer(Modifier.height(12.dp))
-    LinearProgressIndicator(
-        progress = { plan.total.toFloat() / Plan.GOAL },
-        modifier = Modifier.fillMaxWidth().height(8.dp),
-        color = colors.primary, trackColor = colors.surfaceContainerHighest, drawStopIndicator = {}
-    )
-    Spacer(Modifier.height(8.dp))
-    val status = when (plan.saved.size) {
-        0 -> "Mark each day after you set the money aside."
-        1 -> "1 day saved"
-        else -> "${plan.saved.size} days saved"
-    }
-    Text(status, style = type.bodyMedium, color = colors.onSurfaceVariant)
-    Spacer(Modifier.height(20.dp))
-    HorizontalDivider()
 }
 
 @Composable
 private fun MonthHeader(plan: Plan, month: YearMonth, select: (YearMonth) -> Unit) {
-    val days = monthDays(plan, month)
+    val days = monthCells(plan, month).filterNotNull()
     val saved = days.filter { it in plan.saved }.sumOf(plan::amount)
-    Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(month.format(MonthLabel), Modifier.weight(1f).semantics { heading() },
-            style = MaterialTheme.typography.titleLarge)
-        IconButton(onClick = { select(month.minusMonths(1)) }, enabled = days.first > 0) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(month.format(MonthLabel), Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("${money(saved)} of ${money(days.sumOf(plan::amount))}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+        IconButton(onClick = { select(month.minusMonths(1)) }, enabled = days.first() > 0) {
             Icon(painterResource(R.drawable.ic_next), "Previous month", Modifier.rotate(180f))
         }
-        IconButton(onClick = { select(month.plusMonths(1)) }, enabled = days.last < Plan.DAYS - 1) {
+        IconButton(onClick = { select(month.plusMonths(1)) }, enabled = days.last() < Plan.DAYS - 1) {
             Icon(painterResource(R.drawable.ic_next), "Next month")
-        }
-    }
-    Text("${money(saved)} saved of ${money(days.sumOf(plan::amount))}",
-        Modifier.padding(bottom = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium)
-}
-
-private fun monthDays(plan: Plan, month: YearMonth): IntRange =
-    plan.index(month.atDay(1)).coerceAtLeast(0)..plan.index(month.atEndOfMonth()).coerceAtMost(Plan.DAYS - 1)
-
-private fun LazyListScope.ledger(
-    plan: Plan, month: YearMonth, current: Int, busy: Boolean, onToggle: (Int) -> Unit
-) {
-    val days = monthDays(plan, month)
-    items(days.count()) { offset ->
-        val day = days.first + offset
-        val checked = day in plan.saved
-        val available = day <= current
-        val colors = MaterialTheme.colorScheme
-        HorizontalDivider()
-        val modifier = if (available) Modifier.toggleable(
-            value = checked, enabled = !busy, role = Role.Checkbox, onValueChange = { onToggle(day) }
-        ) else Modifier.semantics(mergeDescendants = true) {}
-        Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            val date = plan.date(day).format(DateLabel)
-            Text(if (day == current) "Today · $date" else date,
-                Modifier.weight(1f).padding(end = 8.dp),
-                color = if (available) colors.onSurface else colors.onSurfaceVariant,
-                fontWeight = if (day == current) FontWeight.Bold else FontWeight.Normal)
-            Text(money(plan.amount(day)), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.width(16.dp))
-            if (available) {
-                Checkbox(checked, onCheckedChange = null)
-            } else {
-                Spacer(Modifier.width(24.dp))
-            }
         }
     }
 }
 
 @Composable
 private fun Settings() {
-    Column(Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ReminderSettings()
         HorizontalDivider()
-        Text("How the challenge works", style = MaterialTheme.typography.titleLarge)
-        Text("Save each amount from ₹1 to ₹365 once. A smaller amount pairs with a larger one " +
-            "to total ₹366 every two days. The last day is ₹183, bringing the total to ₹66,795.")
-        Text("Set the money aside yourself, then mark the day as saved. You can update past days in the monthly list.")
+        TextButton(onClick = { expanded = !expanded }) {
+            Text("How it works")
+            Icon(painterResource(R.drawable.ic_next), if (expanded) "Collapse" else "Expand",
+                Modifier.rotate(if (expanded) -90f else 90f))
+        }
+        if (expanded) {
+            Text("Set aside today’s amount and mark it saved. Tap a date to see its amount or update a past day.")
+            Text("Each pair of days totals ₹366. Day 365 adds ₹183 to reach ₹66,795.")
+        }
         HorizontalDivider()
         RepositoryLink()
-        Spacer(Modifier.height(8.dp))
     }
 }

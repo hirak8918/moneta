@@ -1,0 +1,28 @@
+/* Moneta · Space Grotesk and the two colours of the original mark */
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("./space_medium.ttf") format("truetype");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+:root {
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --color-forest: oklch(28.245% .0678 156.56);
+  --color-lime: oklch(92.59% .2174 120);
+  --color-paper: oklch(98.22% .0069 124.45);
+  --color-ink: oklch(25.34% .0371 162);
+  --color-subtle: oklch(47.46% .0263 163.6);
+  --color-muted: oklch(88.44% .0193 157.8);
+  --color-rule: oklch(88.23% .0145 148.8);
+  --color-moneta: oklch(42.89% .0895 158.94);
+  --color-classic: oklch(58% .074 68);
+  --color-selected: oklch(93% .025 137);
+  --color-stamp: oklch(42% .087 154);
+  --space-gutter: clamp(1rem, 5vw, 5rem);
+  --space-section: clamp(3rem, 7vw, 6rem);
+  --space-gap: clamp(1rem, 3vw, 2.5rem);
+  --width-max: 72rem;
+  --radius-button: .75rem;
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+}
