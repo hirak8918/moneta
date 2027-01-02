@@ -1,15 +1,21 @@
 # Moneta
 
-[Explore the monthly plan](https://hirak8918.github.io/moneta/) · [Download Moneta 1.1 for Android](https://github.com/hirak8918/moneta/releases/download/v1.1/Moneta-1.1.apk)
+[Explore the monthly plan](https://hirak8918.github.io/moneta/) · [Download Moneta 1.3 for Android](https://github.com/hirak8918/moneta/releases/download/v1.3/Moneta-1.3.apk)
 
-Moneta is an offline Android tracker for the 365-day rupee savings challenge. Set aside one amount each day, check it off and see how much of the **₹66,795** goal you’ve saved. You keep the money wherever you choose. Moneta stores the checkmarks on your device.
+Moneta is an offline Android tracker for the 365-day savings challenge. Set aside one amount each day, check it off and track progress toward **66,795** in your chosen currency. You keep the money wherever you choose. Moneta stores the checkmarks on your device.
 
 <p>
   <img src="docs/today.png" width="280" alt="Today’s savings amount and progress toward the annual goal">
   <img src="docs/plan.png" width="280" alt="Viewing a day’s amount in the activity calendar">
 </p>
 
-The screenshots show an example challenge with sample deposits.
+The screenshots and examples use Indian rupees and sample deposits.
+
+## Choose a currency
+
+Open **Settings → Currency** to choose Indian rupees (₹ INR), US dollars ($ USD), euros (€ EUR), British pounds (£ GBP) or Japanese yen (¥ JPY). The default is INR.
+
+Changing currency updates the dashboard, calendar and daily reminders. Your checkmarks and amounts stay the same. For example, switching from INR to USD displays ₹365 as $365. Moneta uses whole units and applies no exchange rate.
 
 ## How the challenge works
 
@@ -27,9 +33,22 @@ In 2027, December comes to **₹5,673**, with daily amounts between ₹168 and �
 4. Use **Sound & vibration** to adjust alerts. On supported phones, **Allow precise timing** opens Android’s alarm settings. Without access, Android may delay the reminder.
 5. When the year changes, review the old ledger before starting the new challenge. Confirming the new year replaces the old checkmarks.
 
-Progress stays on this device. Clearing app data or uninstalling Moneta removes the local record. If you force-stop Moneta in Android settings, reopen it to resume reminders.
+If you force-stop Moneta in Android settings, reopen it to resume reminders.
 
 After you record a deposit, Settings offers a link to star Moneta on GitHub. “Star later” waits for three more days of use. “No thanks” dismisses the invitation permanently.
+
+## Back up and restore savings
+
+Go to **Settings → Back up** and save the `.moneta` file in **Downloads**. Wait for **Backup verified** and check the year, saved days and total. The file contains your challenge date, currency and checkmarks in an unencrypted format. Keep it private.
+
+On the destination installation, choose **Settings → Restore**, select the file, review the totals and confirm. Restoring replaces the current savings record and brings over the currency from the backup. Reminders are configured separately on each installation.
+
+### Switching from a debug build
+
+1. Update the installed debug app in place with Moneta 1.3 signed with the same debug key. If Android rejects the update, keep the original app installed.
+2. Make a verified backup as described above. Check that you can select the saved file under **Restore**, review the preview and tap **Cancel**.
+3. Only then uninstall the debug app. Uninstalling removes its private savings record.
+4. Install the signed public release, restore the file and check your dashboard.
 
 ## Build and run
 

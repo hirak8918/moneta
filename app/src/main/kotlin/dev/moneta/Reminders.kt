@@ -120,7 +120,8 @@ object Reminders {
         } else if (lastSent != date && today <= now && prefs.getLong(NEXT, 0) == today.toInstant().toEpochMilli()) {
             // A foreground refresh can beat Android's batched alarm delivery.
             val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
-            if (post(context, plan.amount(day), Duration.between(now, midnight).toMillis().coerceAtLeast(1))) {
+            val remaining = Duration.between(now, midnight).toMillis().coerceAtLeast(1)
+            if (post(context, plan.money(plan.amount(day)), remaining)) {
                 lastSent = date
                 prefs.edit { putLong(LAST_SENT, date) }
             }
@@ -147,7 +148,7 @@ object Reminders {
         }
     }
 
-    private fun post(context: Context, amount: Int, remainingMillis: Long): Boolean {
+    private fun post(context: Context, amount: String, remainingMillis: Long): Boolean {
         val manager = context.notifications()
         manager.ensureChannel()
         val open = PendingIntent.getActivity(
@@ -157,7 +158,7 @@ object Reminders {
         )
         val notification = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Save ₹$amount today")
+            .setContentTitle("Save $amount today")
             .setContentText("Open Moneta to mark it as saved.")
             .setContentIntent(open)
             .setCategory(Notification.CATEGORY_REMINDER)

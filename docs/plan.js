@@ -20,27 +20,47 @@ for (let day = 0; day < 365; day++) {
 
 const chart = document.getElementById("chart-bars");
 const maximum = Math.max(...months.flatMap(month => [month.classic, month.moneta]));
-const rupees = value => "₹" + value.toLocaleString("en-IN");
 const height = value => (100 * value / maximum) + "%";
+const currency = document.getElementById("currency");
+let activeMonth = 11;
+let money;
+
+function updateCurrency() {
+  const code = currency.querySelector(":checked").value;
+  const preview = document.querySelector(".preview img");
+  preview.src = code === "INR" ? "today.png" : `today-${code}.png`;
+  preview.alt = `Example in ${code} showing today’s amount, yearly progress and a calendar of saved days.`;
+  money = new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: code,
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0
+  }).format;
+  for (const label of document.querySelectorAll("[data-amount]")) {
+    label.textContent = money(label.dataset.amount);
+  }
+  months.forEach(({ name, classic, moneta }, index) => {
+    chart.children[index].setAttribute("aria-label", `${name}, classic ${money(classic)}, Moneta ${money(moneta)}`);
+  });
+  selectMonth(activeMonth);
+}
 
 function selectMonth(index) {
-  const selected = chart.children[index];
-  if (selected.getAttribute("aria-pressed") === "true") return;
-
+  activeMonth = index;
   const month = months[index];
   for (const button of chart.children) {
-    button.setAttribute("aria-pressed", String(button === selected));
+    button.setAttribute("aria-pressed", String(button === chart.children[index]));
   }
   document.getElementById("month-name").textContent = month.name;
-  document.getElementById("classic-amount").textContent = rupees(month.classic);
-  document.getElementById("moneta-amount").textContent = rupees(month.moneta);
+  document.getElementById("classic-amount").textContent = money(month.classic);
+  document.getElementById("moneta-amount").textContent = money(month.moneta);
 }
 
 months.forEach(({ name, classic, moneta }, index) => {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "month";
-  button.setAttribute("aria-label", `${name}, classic ${rupees(classic)}, Moneta ${rupees(moneta)}`);
   button.innerHTML = `
     <span class="bars">
       <span class="bar classic" style="--height:${height(classic)}"></span>
@@ -64,5 +84,7 @@ months.forEach(({ name, classic, moneta }, index) => {
   chart.append(button);
 });
 
-selectMonth(11);
+updateCurrency();
+currency.addEventListener("change", updateCurrency);
+currency.hidden = false;
 chart.hidden = false;

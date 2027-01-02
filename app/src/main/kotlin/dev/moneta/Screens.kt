@@ -2,8 +2,11 @@ package dev.moneta
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -15,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -27,7 +31,6 @@ import java.util.Locale
 
 private val DateLabel = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
 private val MonthLabel = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
-internal fun money(value: Int) = String.format(Locale.ENGLISH, "₹%,d", value)
 
 @Composable
 fun Screens(
@@ -37,7 +40,10 @@ fun Screens(
     onToggle: (Int) -> Unit,
     onSettings: (Boolean) -> Unit,
     settings: Boolean,
-    onNewYear: () -> Unit
+    onNewYear: () -> Unit,
+    onBackup: () -> Unit,
+    onRestore: () -> Unit,
+    onCurrency: (MoneyUnit) -> Unit
 ) {
     BackHandler(settings) { onSettings(false) }
     val last = plan.date(Plan.DAYS - 1)
@@ -52,7 +58,7 @@ fun Screens(
                 Header(settings, onSettings)
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
                     if (settings) {
-                        Settings()
+                        Settings(plan, busy, onBackup, onRestore, onCurrency)
                     } else {
                         val summary = @Composable {
                             Summary(plan, today, busy, onToggle, onNewYear)
@@ -117,9 +123,13 @@ private fun Summary(
                     Column(Modifier.weight(1f)) {
                         Text(if (plan.saved.size == Plan.DAYS) "Challenge complete" else "Total saved",
                             style = type.titleSmall)
-                        Text(money(plan.total), style = type.displayLarge,
-                            fontSize = if (scaled < 320.dp) 36.sp else 46.sp, color = accent)
-                        Text("Goal ${money(Plan.GOAL)}", style = type.bodyMedium)
+                        Text(plan.money(plan.total), style = type.displayLarge,
+                            fontSize = when {
+                                scaled < 165.dp -> 28.sp
+                                scaled < 320.dp -> 36.sp
+                                else -> 46.sp
+                            }, color = accent)
+                        Text("Goal ${plan.money(Plan.GOAL)}", style = type.bodyMedium)
                     }
                     if (scaled >= 270.dp) {
                         Box(Modifier.size(100.dp), contentAlignment = Alignment.Center) {
@@ -146,7 +156,7 @@ private fun Summary(
                         verticalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.padding(end = 8.dp)) {
                             Text(if (saved) "Saved today" else "Today · ${today.format(DateLabel)}", style = type.bodyMedium)
-                            Text(money(plan.amount(current)), style = type.headlineMedium)
+                            Text(plan.money(plan.amount(current)), style = type.headlineMedium)
                         }
                         Button(onClick = { onToggle(current) }, enabled = !busy,
                             modifier = Modifier.heightIn(min = 50.dp), shape = RoundedCornerShape(14.dp),
@@ -182,7 +192,7 @@ private fun MonthHeader(plan: Plan, month: YearMonth, select: (YearMonth) -> Uni
         Column(Modifier.weight(1f)) {
             Text(month.format(MonthLabel), Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("${money(saved)} of ${money(days.sumOf(plan::amount))}",
+            Text("${plan.money(saved)} of ${plan.money(days.sumOf(plan::amount))}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         IconButton(onClick = { select(month.minusMonths(1)) }, enabled = days.first() > 0) {
@@ -195,10 +205,28 @@ private fun MonthHeader(plan: Plan, month: YearMonth, select: (YearMonth) -> Uni
 }
 
 @Composable
-private fun Settings() {
+private fun Settings(
+    plan: Plan, busy: Boolean, onBackup: () -> Unit, onRestore: () -> Unit, onCurrency: (MoneyUnit) -> Unit
+) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         ReminderSettings()
+        HorizontalDivider()
+        CurrencySetting(plan.currency, busy, onCurrency)
+        HorizontalDivider()
+        Text("Savings backup", style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() })
+        Text("Save your year, currency and checkmarks to a file you can keep after uninstalling Moneta.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onBackup, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Back up")
+            }
+            OutlinedButton(onClick = onRestore, enabled = !busy, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text("Restore")
+            }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         HorizontalDivider()
         TextButton(onClick = { expanded = !expanded }) {
             Text("How it works")
@@ -207,9 +235,63 @@ private fun Settings() {
         }
         if (expanded) {
             Text("Set aside today’s amount and mark it saved. Tap a date to see its amount or update a past day.")
-            Text("Each pair of days totals ₹366. Day 365 adds ₹183 to reach ₹66,795.")
+            Text("Each pair of days totals ${plan.money(366)}. Day 365 adds ${plan.money(183)} to reach ${plan.money(Plan.GOAL)}.")
         }
         HorizontalDivider()
         RepositoryLink()
     }
+}
+
+@Composable
+private fun CurrencySetting(currency: MoneyUnit, busy: Boolean, onCurrency: (MoneyUnit) -> Unit) {
+    var choice by rememberSaveable(currency) { mutableStateOf<MoneyUnit?>(null) }
+    Row(
+        Modifier.fillMaxWidth().clickable(enabled = !busy, role = Role.Button) { choice = currency }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Currency", style = MaterialTheme.typography.titleMedium)
+            Text("${currency.label} (${currency.name})", style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(currency.symbol, style = MaterialTheme.typography.titleLarge)
+        Icon(painterResource(R.drawable.ic_next), contentDescription = null)
+    }
+    val selected = choice ?: return
+    AlertDialog(
+        onDismissRequest = { choice = null },
+        title = { Text("Currency") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Each day uses whole units. Your checkmarks and amounts stay the same. No exchange rates apply.")
+                Spacer(Modifier.height(12.dp))
+                Column(Modifier.selectableGroup()) {
+                    for (unit in MoneyUnit.entries) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .selectable(selected == unit, enabled = !busy, role = Role.RadioButton) { choice = unit }
+                                .padding(vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(selected = selected == unit, onClick = null, enabled = !busy)
+                            Spacer(Modifier.width(12.dp))
+                            FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween,
+                                itemVerticalAlignment = Alignment.CenterVertically) {
+                                Text(unit.label, Modifier.padding(end = 8.dp), style = MaterialTheme.typography.bodyLarge)
+                                Text("${unit.name}  ${unit.symbol}", style = MaterialTheme.typography.labelLarge)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = { choice = null }) { Text("Cancel") } },
+        confirmButton = {
+            Button(enabled = !busy && selected != currency, onClick = {
+                choice = null
+                onCurrency(selected)
+            }) { Text("Apply") }
+        }
+    )
 }

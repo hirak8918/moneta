@@ -13,28 +13,14 @@ class SavingsStore internal constructor(directory: File) {
 
     private val file = File(directory, "savings")
 
-    fun load(): Plan? {
-        if (Files.notExists(file.toPath())) return null
-        val data = file.readText()
-        val flags = data.substringAfter('\n', "")
-        if (flags.length != Plan.DAYS || flags.any { it != '0' && it != '1' }) {
-            throw IOException("Invalid savings record")
-        }
-        val start = try {
-            LocalDate.parse(data.substringBefore('\n'))
-        } catch (error: DateTimeParseException) {
-            throw IOException("Invalid start date", error)
-        }
-        return Plan(start, flags.indices.filterTo(mutableSetOf()) { flags[it] == '1' })
-    }
+    fun load(): Plan? = if (Files.notExists(file.toPath())) null else decodeRecord(file.readText())
 
     fun save(plan: Plan) {
-        val flags = CharArray(Plan.DAYS) { if (it in plan.saved) '1' else '0' }
         // A reminder may read the previous plan while this one is being written.
         val pending = File.createTempFile("savings", ".tmp", file.parentFile)
         try {
             pending.outputStream().use {
-                it.write("${plan.start}\n${flags.concatToString()}".toByteArray())
+                it.write(plan.encodeRecord())
                 it.fd.sync()
             }
             Files.move(pending.toPath(), file.toPath(), ATOMIC_MOVE)
@@ -42,4 +28,28 @@ class SavingsStore internal constructor(directory: File) {
             pending.delete()
         }
     }
+}
+
+internal fun Plan.encodeRecord(): ByteArray {
+    val flags = CharArray(Plan.DAYS) { if (it in saved) '1' else '0' }
+    return "$start\n${currency.name}\n${flags.concatToString()}".toByteArray()
+}
+
+internal fun decodeRecord(data: String): Plan {
+    val fields = data.split('\n', limit = 3)
+    val currency = when (fields.size) {
+        2 -> MoneyUnit.INR // Earlier installations stored just the date and checkmarks.
+        3 -> MoneyUnit.entries.find { it.name == fields[1] } ?: throw IOException("Invalid currency")
+        else -> throw IOException("Invalid savings record")
+    }
+    val flags = fields.last()
+    if (flags.length != Plan.DAYS || flags.any { it != '0' && it != '1' }) {
+        throw IOException("Invalid savings record")
+    }
+    val start = try {
+        LocalDate.parse(fields.first())
+    } catch (error: DateTimeParseException) {
+        throw IOException("Invalid start date", error)
+    }
+    return Plan(start, flags.indices.filterTo(mutableSetOf()) { flags[it] == '1' }, currency)
 }

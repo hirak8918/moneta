@@ -95,7 +95,7 @@ internal fun ActivityGrid(
             title = { Text(date.format(FullDate), style = MaterialTheme.typography.titleLarge) },
             text = {
                 Column {
-                    Text(money(plan.amount(day)), style = MaterialTheme.typography.displayMedium)
+                    Text(plan.money(plan.amount(day)), style = MaterialTheme.typography.displayMedium)
                     Text(when {
                         saved -> "Saved"
                         date > today -> "Upcoming"
@@ -143,7 +143,7 @@ private fun ActivityCell(modifier: Modifier, plan: Plan, day: Int, today: LocalD
     Box(
         modifier.heightIn(min = 48.dp).clip(CellShape)
             .clickable(role = Role.Button, onClickLabel = "View day", onClick = open)
-            .semantics { contentDescription = "$prefix${date.format(FullDate)}, ${money(amount)}, $status" }
+            .semantics { contentDescription = "$prefix${date.format(FullDate)}, ${plan.money(amount)}, $status" }
             .padding(1.dp)
             .then(if (date == today) Modifier.border(2.dp, colors.primary, CellShape) else Modifier)
             .padding(2.dp)
